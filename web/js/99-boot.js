@@ -16,18 +16,31 @@
   App.boot = async function () {
     App.state.route = location.hash || '#/';
 
+    // 真实后端 + 没有 token：先走注册向导（USE_MOCK=true 时保持演示流程）
+    if (!App.config.USE_MOCK && (!App.api.getToken() || App.config.PREVIEW_ONBOARD)) {
+      App.onboard.show();
+      return;
+    }
+
     var results = await Promise.all([
       App.api.getToday().then(function (m) {
         localStorage.setItem('menu_cache', JSON.stringify(m));
         return m;
       }).catch(function () { return null; }),
       App.api.getBoard().catch(function () { return []; }),
-      App.api.getMe().catch(function () { return App.mock.me; })
+      App.api.getMe().catch(function () { return null; })
     ]);
 
+    // token 过期/失效：api 层已清掉 token，这里退回注册入口
+    if (!App.config.USE_MOCK && !results[2]) {
+      App.onboard.show();
+      return;
+    }
+
+    App.state.onboarding = false;
     App.state.menu = results[0] || cachedMenu();
     App.state.board = results[1] || [];
-    App.state.me = results[2];
+    App.state.me = results[2] || App.mock.me;
 
     if (!App.state.menu) {
       document.getElementById('app').innerHTML =

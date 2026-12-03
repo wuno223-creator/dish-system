@@ -24,6 +24,16 @@
     TIMEOUT_MS: 3000
   };
 
+  /* ---- 预览注册向导：index.html?onboard=1（不需要后端） ----
+     只影响界面展示，提交仍会打真实接口；用于给合作者/阿姨看流程。 */
+  App.config.PREVIEW_ONBOARD = false;
+  try {
+    if (typeof location !== 'undefined' && /[?&]onboard=1\b/.test(location.search)) {
+      App.config.PREVIEW_ONBOARD = true;
+      App.config.USE_MOCK = false;
+    }
+  } catch (e) { /* 非浏览器环境忽略 */ }
+
   /* ---- 事件注册表：页面模块只管注册自己的 data-act，动作分发器统一调用 ----
      这样每个模块只注册自己的按钮，新增交互不必改分发器，也不会牵动别的页面。 */
   App.pages = {};          // { public|me|aunt|admin: { render(), actions:{} } }

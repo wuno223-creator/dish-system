@@ -298,6 +298,34 @@ async function register(r: RequestLike, repo: Repo) {
     return errors.bad(msg);
   };
 
+  // 同一台设备 + 同一个昵称 = 续签 token（换手机、清了缓存、token 过期）
+  // 不消耗邀请码，也不新建成员——否则用户清了浏览器就永远进不来了
+  const byDevice = await repo.findMemberByDevice(deviceHash);
+  if (byDevice) {
+    if (!byDevice.is_active) throw errors.unauthorized('账号已停用，请联系管理员');
+    if (byDevice.nickname.trim().toLowerCase() !== nickname.toLowerCase()) {
+      throw errors.conflict(`这台设备已经注册过「${byDevice.nickname}」，请用原昵称进入`);
+    }
+    await repo.recordAttempt(bucket, 'register', true);
+    await repo.logAudit({
+      actor_id: byDevice.id,
+      action: 'member.resume',
+      target: byDevice.id,
+      ip_hash: r.ipHash,
+    });
+    const again = await signToken(
+      { sub: byDevice.id, role: byDevice.role, nickname: byDevice.nickname },
+      TOKEN_TTL_SEC,
+    );
+    return {
+      member_id: byDevice.id,
+      nickname: byDevice.nickname,
+      token: again.token,
+      expires_at: again.expiresAt,
+      resumed: true,
+    };
+  }
+
   const invite = await repo.getInvite(inviteCode);
   if (!invite || !invite.is_active) throw await fail('邀请码已失效，请向管理员索取新的');
   if (new Date(invite.expires_at).getTime() <= Date.now()) {
@@ -306,9 +334,6 @@ async function register(r: RequestLike, repo: Repo) {
   if (invite.used_count >= invite.max_uses) {
     throw await fail('邀请码名额用完了，请向管理员索取新的');
   }
-
-  const byDevice = await repo.findMemberByDevice(deviceHash);
-  if (byDevice) throw errors.conflict('这台设备已经注册过了，请联系管理员');
 
   const byNick = await repo.findMemberByNickname(nickname);
   if (byNick) throw errors.conflict('这个昵称已经有人用了，换一个吧');

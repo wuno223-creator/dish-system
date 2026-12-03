@@ -17,6 +17,7 @@ dish-system/
 │     ├─ 01-mock.js         演示数据（字段 = 后端返回）
 │     ├─ 02-api.js          前端唯一数据出口 + snake_case→camelCase 适配
 │     ├─ 03-util.js         esc / toast / 复制 / 卡片文案
+│     ├─ 05-onboard.js      注册向导（邀请码/实名/忌口/口味，三步 40 秒）
 │     ├─ 10-public.js       公共展示页 #/
 │     ├─ 11-rate.js         评分弹层
 │     ├─ 12-board.js        推荐榜 + 留言板
@@ -58,6 +59,7 @@ node tools/serve.mjs          # 默认 5173
 
 演示路径：
 - 首页：今日菜单 → 打分 → 推荐榜 → 留言板（未开放态）
+- 注册向导预览：`http://127.0.0.1:5173/web/index.html?onboard=1`（不需要后端，只看界面）
 - 右上角头像：个人页（忌口 / 口味偏好，保存在 localStorage）
 - 底部「厨房」：口令 `123456` → 常用篮 → 生成默认方案 → 一键发布 → 复制转发文案 → 标记剩菜
 
@@ -65,7 +67,7 @@ node tools/serve.mjs          # 默认 5173
 
 ```bash
 node tools/check.mjs            # 前端：语法 / 清单 / 交互闭环 / 页面渲染 / 启动链路
-node functions/_test/run.ts     # 后端：52 项端到端接口测试（真 HTTP，不需要 Supabase）
+node functions/_test/run.ts     # 后端：53 项端到端接口测试（真 HTTP，不需要 Supabase）
 ```
 
 不绿不要提交。一条命令走完"验 → 提交 → 打标"：
@@ -161,7 +163,7 @@ cd db/seed && python build_seed_sql.py
 
 ## 尚未实现（按里程碑）
 
-- M2：注册向导页（后端接口已就绪）、12:35 提醒
+- M2：12:35 提醒、忌口/口味真正影响推荐结果（接口已就绪）
 - M3：推荐引擎（规则版）、阿姨端接真接口
 - M4：周计划生成、自动锁定、周报
 - M5：留言板

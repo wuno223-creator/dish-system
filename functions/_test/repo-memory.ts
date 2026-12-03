@@ -66,7 +66,7 @@ function member(over: Partial<MemberRow>): MemberRow {
 export interface MemoryRepo extends Repo {
   /** 测试辅助：直接读取内部数据 */
   _dump(): {
-    members: MemberRow[]; menus: MenuRow[]; ratings: RatingRow[];
+    members: MemberRow[]; invites: InviteRow[]; menus: MenuRow[]; ratings: RatingRow[];
     stock: StockRow[]; nominations: NominationRow[]; notifications: NotificationRow[];
     audits: AuditEntry[];
   };
@@ -375,7 +375,7 @@ export function createMemoryRepo(): MemoryRepo {
 
     /* 测试辅助 */
     _dump() {
-      return { members, menus, ratings, stock, nominations, notifications, audits };
+      return { members, invites, menus, ratings, stock, nominations, notifications, audits };
     },
     _promote(id, role) {
       const m = members.find((x) => x.id === id);

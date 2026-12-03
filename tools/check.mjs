@@ -135,6 +135,24 @@ if (App && App.pages) {
     for (const m of out.matchAll(/data-act="([^"]+)"/g)) acts.add(m[1]);
   }
 
+  /* 注册向导：不在路由里（无 token 时直接接管页面），三步各渲染一次 */
+  if (App.onboard && typeof App.onboard.render === 'function') {
+    for (const step of [1, 2, 3]) {
+      if (App.onboardState) App.onboardState.step = step;
+      let out = '';
+      try {
+        out = String(App.onboard.render() || '');
+      } catch (e) {
+        fail(`渲染「注册向导 第${step}步」时抛错：${e.message}`);
+        continue;
+      }
+      if (!out.trim()) fail(`注册向导第 ${step} 步渲染为空（首次进入会白屏）`);
+      for (const m of out.matchAll(/data-act="([^"]+)"/g)) acts.add(m[1]);
+    }
+    if (App.onboardState) App.onboardState.step = 1;
+    pass('注册向导三步渲染正常');
+  }
+
   const unhandled = [];
   for (const act of acts) {
     const inGlobal = typeof App.actions[act] === 'function';

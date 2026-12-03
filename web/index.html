@@ -23,16 +23,17 @@
 <script src="js/01-mock.js"></script>
 <script src="js/02-api.js"></script>
 <script src="js/03-util.js"></script>
+<script src="js/05-onboard.js"></script>  <!-- 注册向导（无 token 时先走这里） -->
 
-<!-- 业务模块（数字序即加载序；奇偶不代表归属，归属见 docs/协作分工.md） -->
-<script src="js/10-public.js"></script>   <!-- A · 公共展示页 -->
-<script src="js/11-rate.js"></script>     <!-- A · 评分弹层 -->
-<script src="js/12-board.js"></script>    <!-- B · 推荐榜 + 留言板 -->
-<script src="js/13-me.js"></script>       <!-- A · 个人页 -->
-<script src="js/14-aunt.js"></script>     <!-- B · 厨房工作台 -->
-<script src="js/15-admin.js"></script>    <!-- B · 管理端 -->
+<!-- 页面模块（数字序即加载序） -->
+<script src="js/10-public.js"></script>   <!-- 公共展示页 -->
+<script src="js/11-rate.js"></script>     <!-- 评分弹层 -->
+<script src="js/12-board.js"></script>    <!-- 推荐榜 + 留言板 -->
+<script src="js/13-me.js"></script>       <!-- 个人页 -->
+<script src="js/14-aunt.js"></script>     <!-- 厨房工作台 -->
+<script src="js/15-admin.js"></script>    <!-- 管理端 -->
 
-<!-- 基础设施：壳 / 分发器 / 启动（改动需双方确认） -->
+<!-- 基础设施：壳 / 分发器 / 启动 -->
 <script src="js/20-shell.js"></script>
 <script src="js/30-actions.js"></script>
 <script src="js/99-boot.js"></script>

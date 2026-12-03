@@ -58,6 +58,8 @@
   App.render = function () {
     var app = document.getElementById('app');
     if (!app) return;
+    // 注册向导期间不接管界面，避免 hashchange 把表单冲掉
+    if (App.state.onboarding) return;
     if (!App.state.menu) {
       app.innerHTML = '<div class="wrap" style="padding-top:80px;text-align:center"><div class="sub">加载中…</div></div>';
       return;

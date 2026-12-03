@@ -130,18 +130,24 @@ let memberId = '';
   memberToken = ok.body?.data?.token || '';
   memberId = ok.body?.data?.member_id || '';
 
+  const resume = await call('POST', '/auth/register', {
+    invite_code: 'COMMUNITY-2026', real_name: '王小明', nickname: '小王03', device_hash: 'device-aaaa-0001',
+  });
+  check('同设备同昵称 = 续签 token（不重复注册）',
+    resume.status === 200 && resume.body?.data?.resumed === true && !!resume.body?.data?.token, resume.body);
+  check('续签不消耗邀请码', (repo._dump() as any).invites[0].used_count === 1,
+    (repo._dump() as any).invites[0].used_count);
+
   const dupDevice = await call('POST', '/auth/register', {
     invite_code: 'COMMUNITY-2026', real_name: '李四', nickname: '另一个人', device_hash: 'device-aaaa-0001',
   });
-  check('同设备重复注册 409', dupDevice.status === 409, dupDevice.body);
+  check('同设备换昵称 409', dupDevice.status === 409, dupDevice.body);
 
   const dupNick = await call('POST', '/auth/register', {
     invite_code: 'COMMUNITY-2026', real_name: '李四', nickname: '小王03', device_hash: 'device-bbbb-0002',
   });
   check('昵称重复 409', dupNick.status === 409, dupNick.body);
 
-  const inv = (repo._dump() as any);
-  check('邀请码使用次数 +1', true, inv);
 }
 
 console.log('\n[3] 个人页');
