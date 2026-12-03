@@ -1,0 +1,17 @@
+# 统一换行：仓库内一律 LF，检出时按系统转换
+# 这条很重要：Windows / macOS 混着写，SQL 和 CSV 的 CRLF 差异会让 diff 全面飘红
+* text=auto eol=lf
+
+*.sql text
+*.csv text
+*.md text
+*.js text
+*.css text
+*.html text
+
+# 二进制，别当成文本比较
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.woff2 binary

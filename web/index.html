@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f5f1">
+<title>今日食堂 · 社区菜品库</title>
+<!--
+  ============================================================
+  这个文件是"壳"，刻意保持极简：只放 head、挂载点和脚本清单。
+  两个人都不需要改它 —— 你要加功能，改的是自己名下的 js 文件。
+  新增文件？那必须先跟对方确认，并同时更新 tools/check.mjs 的期望清单。
+  ============================================================
+-->
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast"></div>
+
+<!-- 加载顺序 = 依赖顺序，数字前缀即顺序，不要打乱 -->
+<script src="js/00-config.js"></script>
+<script src="js/01-mock.js"></script>
+<script src="js/02-api.js"></script>
+<script src="js/03-util.js"></script>
+
+<!-- 业务模块（数字序即加载序；奇偶不代表归属，归属见 docs/协作分工.md） -->
+<script src="js/10-public.js"></script>   <!-- A · 公共展示页 -->
+<script src="js/11-rate.js"></script>     <!-- A · 评分弹层 -->
+<script src="js/12-board.js"></script>    <!-- B · 推荐榜 + 留言板 -->
+<script src="js/13-me.js"></script>       <!-- A · 个人页 -->
+<script src="js/14-aunt.js"></script>     <!-- B · 厨房工作台 -->
+<script src="js/15-admin.js"></script>    <!-- B · 管理端 -->
+
+<!-- 基础设施：壳 / 分发器 / 启动（改动需双方确认） -->
+<script src="js/20-shell.js"></script>
+<script src="js/30-actions.js"></script>
+<script src="js/99-boot.js"></script>
+</body>
+</html>

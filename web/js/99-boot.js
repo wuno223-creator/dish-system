@@ -1,0 +1,45 @@
+/* =====================================================================
+   99-boot.js · 启动（最后加载）
+   所有者：B（技术）
+   ---------------------------------------------------------------------
+   启动顺序：路由 → 并行拉数据 → 渲染。
+   任一接口失败都不白屏：菜单用缓存兜底，其余降级为空数组。
+   ===================================================================== */
+(function () {
+  window.App = window.App || {};
+
+  function cachedMenu() {
+    try { return JSON.parse(localStorage.getItem('menu_cache') || 'null'); }
+    catch (e) { return null; }
+  }
+
+  App.boot = async function () {
+    App.state.route = location.hash || '#/';
+
+    var results = await Promise.all([
+      App.api.getToday().then(function (m) {
+        localStorage.setItem('menu_cache', JSON.stringify(m));
+        return m;
+      }).catch(function () { return null; }),
+      App.api.getBoard().catch(function () { return []; }),
+      App.api.getMe().catch(function () { return App.mock.me; })
+    ]);
+
+    App.state.menu = results[0] || cachedMenu();
+    App.state.board = results[1] || [];
+    App.state.me = results[2];
+
+    if (!App.state.menu) {
+      document.getElementById('app').innerHTML =
+        '<div class="wrap" style="padding-top:80px;text-align:center">' +
+        '<div class="name">今天的菜单还没发布</div>' +
+        '<div class="sub" style="margin-top:8px">08:45 前厨房会发布，稍后再来看看</div>' +
+        '<div style="margin-top:16px"><button class="btn ghost" data-act="reload">重新加载</button></div></div>';
+      App.registerActions({ reload: function () { location.reload(); } });
+      return;
+    }
+    App.render();
+  };
+
+  App.boot();
+})();
