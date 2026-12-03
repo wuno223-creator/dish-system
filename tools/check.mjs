@@ -27,7 +27,7 @@ const pass = (msg) => console.log('  ✓ ' + msg);
 const html = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
 const listed = [...html.matchAll(/<script\s+src="([^"]+)"><\/script>/g)].map((m) => m[1]);
 
-console.log('\n[1/4] 脚本清单');
+console.log('\n[1/5] 脚本清单');
 if (!listed.length) fail('index.html 里没有找到任何 <script src>');
 const onDisk = fs.readdirSync(path.join(WEB, 'js')).filter((f) => f.endsWith('.js')).map((f) => 'js/' + f);
 const missing = onDisk.filter((f) => !listed.includes(f));
@@ -39,18 +39,27 @@ if (JSON.stringify(sorted) !== JSON.stringify(listed)) fail('脚本顺序不是�
 if (!ghost.length && !missing.length) pass(`共 ${listed.length} 个脚本，引用与磁盘一致`);
 
 /* ---------- 2. 语法检查 + 在沙箱里真实求值 ---------- */
-console.log('\n[2/4] 语法与加载');
+console.log('\n[2/5] 语法与加载');
 const sandbox = {};
 const stubEl = () => ({
   innerHTML: '', textContent: '', value: '', dataset: {},
   classList: { add() {}, remove() {}, contains() { return false; } },
   appendChild() {}, remove() {}, closest() { return null; }
 });
+
+/* 捕获 #app 的 HTML，用于验证真实启动链路 */
+let appHtml = '';
+const appEl = stubEl();
+Object.defineProperty(appEl, 'innerHTML', {
+  set(v) { appHtml = String(v); },
+  get() { return appHtml; }
+});
+
 Object.assign(sandbox, {
   console,
   setTimeout, clearTimeout, setInterval, clearInterval,
   addEventListener() {}, removeEventListener() {},
-  document: { addEventListener() {}, getElementById: () => stubEl(), createElement: stubEl, body: stubEl() },
+  document: { addEventListener() {}, getElementById: (id) => (id === 'app' ? appEl : stubEl()), createElement: stubEl, body: stubEl() },
   localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
   location: { hash: '#/', origin: 'http://localhost', pathname: '/' },
   navigator: { clipboard: { writeText: async () => {} } },
@@ -84,7 +93,7 @@ if (!App) fail('App 命名空间没有建立，说明 00-config.js 没先加载'
 else pass('所有模块加载完成，App 命名空间正常');
 
 /* ---------- 3. 页面模块齐全 ---------- */
-console.log('\n[3/4] 页面模块');
+console.log('\n[3/5] 页面模块');
 for (const key of ['public', 'me', 'aunt', 'admin']) {
   const page = App && App.pages && App.pages[key];
   if (!page) fail(`缺少页面模块 App.pages.${key}`);
@@ -93,7 +102,7 @@ for (const key of ['public', 'me', 'aunt', 'admin']) {
 }
 
 /* ---------- 4. 每个 data-act 都必须有处理函数 ---------- */
-console.log('\n[4/4] 交互闭环（data-act 是否都有处理函数）');
+console.log('\n[4/5] 交互闭环（data-act 是否都有处理函数）');
 if (App && App.pages) {
   App.state.menu = App.mock.menu;
   App.state.me = App.mock.me;
@@ -138,6 +147,26 @@ if (App && App.pages) {
   /* 反向检查：注册了但页面没用到的动作，只提示不报错 */
   const unused = Object.keys(App.actions).filter((k) => !acts.has(k));
   if (unused.length) console.log('  · 提示：注册但当前未渲染到的动作 → ' + unused.join(', '));
+}
+
+/* ---------- 5. 真实启动链路（避免"文件都对、首页打不开"） ---------- */
+console.log('\n[5/5] 启动链路');
+const bootRel = listed.find((r) => r.includes('99-boot'));
+if (!bootRel) {
+  fail('没有找到 99-boot.js，页面不会启动');
+} else if (App && App.state) {
+  App.state.route = '#/';
+  App.state.menu = null;
+  appHtml = '';
+  try {
+    vm.runInContext(fs.readFileSync(path.join(WEB, bootRel), 'utf8'), ctx, { filename: bootRel });
+  } catch (e) {
+    fail('启动脚本抛错：' + e.message);
+  }
+  await new Promise((r) => setTimeout(r, 60));
+  if (!appHtml.trim()) fail('启动后 #app 是空的（真机上会白屏）');
+  else if (!appHtml.includes('今日食堂')) fail('启动后首页内容不对，没渲染出菜单卡');
+  else pass(`启动成功，首页渲染 ${appHtml.length} 字符`);
 }
 
 /* ---------- 结果 ---------- */
