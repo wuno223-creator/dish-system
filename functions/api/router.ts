@@ -420,7 +420,8 @@ async function publishMenu(r: RequestLike, repo: Repo) {
     has_fallback: false,
   });
 
-  const card = await makeMenuCard(repo, date, meal, false);
+  // 发布时强制重建卡片：菜可能换了，旧卡片文案就是错的
+  const card = await makeMenuCard(repo, date, meal, true);
 
   return {
     menu_id: menu.id,
