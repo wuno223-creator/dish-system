@@ -1,45 +1,78 @@
-# Edge Functions（M1 起逐步实现）
+# functions/ · Edge Functions
 
-## 约定
+运行时：**Deno**（Supabase Edge Functions 默认），零 npm 依赖，数据库访问走 PostgREST + `fetch`。
 
-- 运行时：Deno（Supabase Edge Functions 默认）
-- 入口：每个目录一个函数，`index.ts` 导出 `Deno.serve`
-- 环境变量（仅服务端）：
-  - `SUPABASE_URL`
-  - `SUPABASE_SERVICE_ROLE_KEY`（**绝不进前端、绝不进 git**）
-  - `CARD_BASE_URL`（卡片短链域名）
-- 所有函数统一返回 `{ ok, data, error }`，CORS 只允许线上域名与本地调试端口
-
-## 计划清单
-
-| 函数 | 里程碑 | 说明 |
-|---|---|---|
-| `auth-register` | M1 | 邀请码校验 + 建成员 + 签 token |
-| `menu-today` | M1 | 今日菜单 + 聚合统计 + 个性化提示 |
-| `cards-generate` | M1 | 转发卡片（图 + 短链 + 文案） |
-| `stock` | M1 | 食材录入（覆盖语义） |
-| `ratings` | M2 | 评分 upsert / 24h PATCH |
-| `nominations` | M2 | 提名与限额 |
-| `recommend` | M3 | 规则引擎出方案（3s 上限） |
-| `plan-weekly` | M4 | 生成 / 替换 / 锁定 |
-| `cron-reminders` | M2 | 12:35 提醒卡片、周日锁定 |
-| `messages` | M5 | 留言板（P1） |
-
-## 共用模块建议
+## 结构
 
 ```
-functions/_shared/
-├─ cors.ts        统一 CORS
-├─ respond.ts     ok() / fail()
-├─ auth.ts        token 校验、角色判断
-├─ db.ts          service client
-└─ settings.ts    读 settings 表（带 60s 缓存）
+functions/
+├── api/
+│   ├── index.ts        入口，只有一行 Deno.serve(handleFetch)
+│   ├── handler.ts      HTTP 胶水（CORS / 解析 body / IP 哈希），Node 测试也用它
+│   └── router.ts       全部路由与业务逻辑（唯一的业务文件）
+├── _shared/
+│   ├── env.ts          Deno / Node 通用环境变量
+│   ├── http.ts         { ok, data, error } 信封、ApiError、CORS
+│   ├── auth.ts         自签 JWT（HS256），token 90 天
+│   ├── validate.ts     入参校验（错误文案直接给居民看）
+│   ├── constants.ts    过敏原 / 口味 / 标签等词表
+│   ├── types.ts        数据行类型
+│   ├── repo.ts         数据访问接口
+│   └── repo-supabase.ts  PostgREST 实现
+└── _test/
+    ├── repo-memory.ts  内存实现（语义与 Supabase 对齐）
+    └── run.ts          端到端测试，跑真 HTTP
 ```
 
-## 本地调试
+**为什么是单函数路由**：一个人开发，一次 `deploy` 就上线；鉴权、错误处理、CORS 只写一份；契约路径本来就是 `/api/xxx`。新增接口在 `router.ts` 的 `ROUTES` 加一行即可。
+
+## 本地测试（不需要 Supabase）
 
 ```bash
-supabase functions serve menu-today --env-file .env.local
+node functions/_test/run.ts
 ```
 
-`.env.local` 已在 `.gitignore` 中，禁止提交。
+覆盖：注册与邀请码、权限（成员 vs 厨房）、发布菜单、今日菜单与个性化提示、过敏原明细的角色隔离、评分幂等与 24h 修改、食材录入、剩菜标记、提名去重、卡片幂等、CORS。
+
+## 部署
+
+```bash
+# 1. 登录并关联项目（只需一次）
+supabase login
+supabase link --project-ref <项目ref>
+
+# 2. 配置密钥（绝不能进 git）
+supabase secrets set \
+  SUPABASE_URL="https://<ref>.supabase.co" \
+  SUPABASE_SERVICE_ROLE_KEY="<service_role key>" \
+  AUTH_SECRET="<至少 32 位随机串>" \
+  IP_SALT="<随机串>" \
+  ALLOWED_ORIGINS="https://你的站点域名" \
+  CARD_BASE_URL="https://你的短链域名"
+
+# 3. 部署（必须 --no-verify-jwt）
+supabase functions deploy api --no-verify-jwt
+
+# 4. 验证
+curl https://<ref>.supabase.co/functions/v1/api/health
+```
+
+### 为什么必须 `--no-verify-jwt`
+
+我们用的是自签 token（`_shared/auth.ts`），Supabase 网关不认识，会在函数执行前直接 401。鉴权在函数内部完成，且 `service_role` 只存在于服务端环境变量。
+
+### 上线前检查清单
+
+- [ ] `ALLOWED_ORIGINS` 已设为真实站点域名（留空 = 允许所有来源）
+- [ ] `AUTH_SECRET` ≥32 位随机串，且**不在任何前端文件里**
+- [ ] `SUPABASE_SERVICE_ROLE_KEY` 没有出现在 git 历史里（`.env.local` 已在 `.gitignore`）
+- [ ] 数据库已执行 `db/001_schema.sql` → `002_auth_and_audit.sql` → `003_seed_data.sql`
+- [ ] `GET /health` 返回 200
+- [ ] `v_dish_stats` 视图已 `revoke`（002 里有，确认 RLS 不被绕过）
+
+## 本地起函数（可选）
+
+```bash
+supabase functions serve api --no-verify-jwt --env-file .env.local
+# 默认 http://127.0.0.1:54321/functions/v1/api
+```

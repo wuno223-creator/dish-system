@@ -11,10 +11,15 @@
 
   App.config = {
     USE_MOCK: true,
+    // 部署后改成 https://<项目ref>.supabase.co/functions/v1/api
     API_BASE: '',
     APP_VERSION: '1.4.0-m1',
     // 契约版本：任何接口字段变动都必须同时升这个号，并在 api-contract.md 记 changelog
-    API_CONTRACT: 'v1.0',
+    API_CONTRACT: 'v1.1',
+    // 登录凭证存放的 key（改名会让所有人重新登录，慎改）
+    TOKEN_KEY: 'dish_token',
+    // 样本量下限：低于这个数不参与规则判定（与后端 settings.min_sample 保持一致）
+    MIN_SAMPLE: 8,
     // 超时保护：日推荐/菜单接口 3 秒未返回则降级到缓存的上一份菜单
     TIMEOUT_MS: 3000
   };

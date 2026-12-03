@@ -147,7 +147,10 @@
       'publish': async function () {
         if (App.state.published) return;
         try {
-          await App.api.publishMenu(App.state.defaultPlan.dishes.map(function (d) { return d.name; }));
+          // 后端按菜名解析菜品，没有的自动建为 source=aunt 的新菜
+          await App.api.publishMenu(App.state.defaultPlan.dishes.map(function (d) {
+            return { name: d.name, dish_type: d.type, prep_minutes: d.minutes };
+          }));
           await App.api.submitStock(App.state.menu.date, 'lunch', Array.from(App.state.selected));
           App.state.published = true;
           App.util.toast('已发布，转发卡片已生成');
